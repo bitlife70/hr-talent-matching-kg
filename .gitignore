@@ -74,3 +74,6 @@ schema_test.json
 
 # Windows
 nul
+
+# Process logs
+.pids/
