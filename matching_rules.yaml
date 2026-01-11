@@ -1,0 +1,34 @@
+# Matching & Scoring Rules
+
+## Step 1: Filtering (MUST)
+- Required role
+- Required skills with min level
+- Availability >= required allocation
+
+## Step 2: Scoring
+score =
+  Σ (skill_level / required_level)
+    × confidence
+    × recency_factor
+    × skill_weight
+  + availability_bonus
+
+## Confidence Weights
+- project: 0.9
+- manager: 0.8
+- test: 0.85
+- course: 0.65
+- self: 0.4
+
+## Recency Factor
+- <3 months: 1.0
+- <6 months: 0.9
+- <12 months: 0.75
+- else: 0.6
+
+## Explainability
+Each candidate must return:
+- matched skills
+- evidence source
+- recency
+- availability

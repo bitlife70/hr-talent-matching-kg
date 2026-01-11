@@ -1,0 +1,17 @@
+Employee:
+  table: employee
+  id: emp_id
+
+Skill:
+  table: skill_dictionary
+  id: skill_id
+
+HAS_SKILL:
+  table: skill_profile
+  from: emp_id
+  to: skill_id
+  properties:
+    - level
+    - confidence
+    - source
+    - last_verified_dt

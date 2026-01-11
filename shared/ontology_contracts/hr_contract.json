@@ -1,0 +1,299 @@
+{
+  "version": "1.0.0",
+  "name": "HR Talent Ontology",
+  "description": "HR 인재 매칭 시스템용 지식 그래프 스키마",
+  "labels": {
+    "Employee": {
+      "description": "직원 정보",
+      "properties": {
+        "emp_id": {"type": "string", "description": "직원 고유 ID"},
+        "name": {"type": "string", "description": "직원 이름"},
+        "job_level": {"type": "string", "description": "직급 (예: Senior, Junior)"},
+        "location": {"type": "string", "description": "근무 위치"},
+        "employment_type": {"type": "string", "description": "고용 형태"}
+      }
+    },
+    "OrgUnit": {
+      "description": "조직 단위 (부서)",
+      "properties": {
+        "dept_id": {"type": "string", "description": "부서 ID"},
+        "name": {"type": "string", "description": "부서명"},
+        "parent_dept_id": {"type": "string", "description": "상위 부서 ID"}
+      }
+    },
+    "Skill": {
+      "description": "스킬/역량",
+      "properties": {
+        "skill_id": {"type": "string", "description": "스킬 ID"},
+        "skill_name": {"type": "string", "description": "스킬명"},
+        "synonyms": {"type": "string", "description": "동의어 목록 (쉼표 구분)"},
+        "parent_skill_id": {"type": "string", "description": "상위 스킬 ID (계층 구조)"}
+      }
+    },
+    "Project": {
+      "description": "프로젝트",
+      "properties": {
+        "project_id": {"type": "string", "description": "프로젝트 ID"},
+        "name": {"type": "string", "description": "프로젝트명"},
+        "type": {"type": "string", "description": "프로젝트 유형 (신규개발, 리뉴얼, DX, 인프라, PoC)"},
+        "status": {"type": "string", "description": "프로젝트 상태 (진행중, 완료, 보류)"},
+        "description": {"type": "string", "description": "프로젝트 설명"},
+        "budget": {"type": "string", "description": "예산 규모"},
+        "priority": {"type": "string", "description": "우선순위 (high, medium, low)"},
+        "start_date": {"type": "date", "description": "시작일"},
+        "end_date": {"type": "date", "description": "종료일"}
+      }
+    },
+    "Domain": {
+      "description": "도메인/산업 분야",
+      "properties": {
+        "name": {"type": "string", "description": "도메인명"}
+      }
+    },
+    "Availability": {
+      "description": "가용성 정보",
+      "properties": {
+        "status": {"type": "string", "description": "상태 (available, partial, unavailable)"},
+        "available_from": {"type": "date", "description": "가용 시작일"},
+        "allocation_percent": {"type": "integer", "description": "가용 비율 (%)"}
+      }
+    },
+    "JobRole": {
+      "description": "직무 역할",
+      "properties": {
+        "name": {"type": "string", "description": "역할명 (예: Developer, PM, Consultant)"}
+      }
+    }
+  },
+  "relationships": {
+    "BELONGS_TO": {
+      "description": "직원이 소속된 조직",
+      "source": "Employee",
+      "target": "OrgUnit",
+      "properties": {}
+    },
+    "PLAYS_ROLE": {
+      "description": "직원의 직무 역할",
+      "source": "Employee",
+      "target": "JobRole",
+      "properties": {}
+    },
+    "HAS_SKILL": {
+      "description": "직원이 보유한 스킬",
+      "source": "Employee",
+      "target": "Skill",
+      "properties": {
+        "level": {"type": "integer", "description": "스킬 레벨 (1-5)"},
+        "confidence": {"type": "float", "description": "신뢰도 (0.0-1.0)"},
+        "source": {"type": "string", "description": "출처 (project, manager, test, course, self)"},
+        "last_verified_dt": {"type": "date", "description": "마지막 검증일"}
+      }
+    },
+    "WORKED_ON": {
+      "description": "직원이 참여한 프로젝트",
+      "source": "Employee",
+      "target": "Project",
+      "properties": {
+        "role": {"type": "string", "description": "프로젝트 내 역할"},
+        "start_date": {"type": "date", "description": "참여 시작일"},
+        "end_date": {"type": "date", "description": "참여 종료일"},
+        "intensity": {"type": "float", "description": "참여 강도 (0.0-1.0)"}
+      }
+    },
+    "IN_DOMAIN": {
+      "description": "프로젝트가 속한 도메인",
+      "source": "Project",
+      "target": "Domain",
+      "properties": {}
+    },
+    "HAS_AVAILABILITY": {
+      "description": "직원의 가용성 정보",
+      "source": "Employee",
+      "target": "Availability",
+      "properties": {}
+    },
+    "IS_A": {
+      "description": "스킬 계층 구조 (하위→상위)",
+      "source": "Skill",
+      "target": "Skill",
+      "properties": {}
+    },
+    "PARENT_OF": {
+      "description": "조직 계층 구조 (상위→하위)",
+      "source": "OrgUnit",
+      "target": "OrgUnit",
+      "properties": {}
+    }
+  },
+  "constraints": {
+    "readonly": true,
+    "defaultLimit": 50,
+    "maxLimit": 500,
+    "maxDepth": 4
+  },
+  "examples": [
+    {
+      "question_ko": "Python 스킬 레벨 4 이상인 사람 보여줘",
+      "cypher": "MATCH (e:Employee)-[hs:HAS_SKILL]->(s:Skill) WHERE s.skill_name = 'Python' AND hs.level >= 4 RETURN e.emp_id AS empId, e.name AS name, hs.level AS level, hs.confidence AS confidence LIMIT 50",
+      "category": "skill_search"
+    },
+    {
+      "question_ko": "PM 역할인 사람 중에서 HR 도메인 프로젝트 경험 있는 사람 찾아줘",
+      "cypher": "MATCH (e:Employee)-[:PLAYS_ROLE]->(r:JobRole {name: 'PM'}) MATCH (e)-[:WORKED_ON]->(p:Project)-[:IN_DOMAIN]->(d:Domain {name: 'HR'}) RETURN DISTINCT e.emp_id AS empId, e.name AS name, p.name AS projectName LIMIT 50",
+      "category": "role_domain_search"
+    },
+    {
+      "question_ko": "홍길동과 같은 프로젝트 했던 사람 보여줘",
+      "cypher": "MATCH (target:Employee {name: '홍길동'})-[:WORKED_ON]->(p:Project)<-[:WORKED_ON]-(colleague:Employee) WHERE target <> colleague RETURN DISTINCT colleague.emp_id AS empId, colleague.name AS name, p.name AS projectName LIMIT 50",
+      "category": "relationship_exploration"
+    },
+    {
+      "question_ko": "가용률 50% 이상인 개발자 보여줘",
+      "cypher": "MATCH (e:Employee)-[:PLAYS_ROLE]->(r:JobRole {name: 'Developer'}) MATCH (e)-[:HAS_AVAILABILITY]->(a:Availability) WHERE a.allocation_percent >= 50 RETURN e.emp_id AS empId, e.name AS name, a.allocation_percent AS availability LIMIT 50",
+      "category": "availability_search"
+    },
+    {
+      "question_ko": "Machine Learning 관련 스킬 가진 사람 모두 보여줘",
+      "cypher": "MATCH (e:Employee)-[hs:HAS_SKILL]->(s:Skill) WHERE s.skill_name CONTAINS 'Machine Learning' OR s.synonyms CONTAINS 'ML' RETURN e.emp_id AS empId, e.name AS name, s.skill_name AS skill, hs.level AS level LIMIT 50",
+      "category": "semantic_skill_search"
+    },
+    {
+      "question_ko": "Employee는 어떤 속성이 있어?",
+      "cypher": "MATCH (e:Employee) RETURN keys(e) AS properties LIMIT 1",
+      "category": "schema_exploration"
+    },
+    {
+      "question_ko": "모든 스킬 목록 보여줘",
+      "cypher": "MATCH (s:Skill) RETURN s.skill_id AS skillId, s.skill_name AS skillName, s.synonyms AS synonyms ORDER BY s.skill_name LIMIT 50",
+      "category": "list_query"
+    },
+    {
+      "question_ko": "이 사람의 스킬 근거 보여줘",
+      "cypher": "MATCH (e:Employee {emp_id: $empId})-[hs:HAS_SKILL]->(s:Skill) RETURN s.skill_name AS skill, hs.level AS level, hs.confidence AS confidence, hs.source AS source, hs.last_verified_dt AS lastVerified LIMIT 50",
+      "category": "evidence_query"
+    },
+    {
+      "question_ko": "모든 부서와 소속 직원 수 보여줘",
+      "cypher": "MATCH (o:OrgUnit)<-[:BELONGS_TO]-(e:Employee) RETURN o.name AS department, count(e) AS employeeCount ORDER BY employeeCount DESC LIMIT 50",
+      "category": "aggregation"
+    },
+    {
+      "question_ko": "스킬 계층 구조 보여줘 (상위-하위 스킬)",
+      "cypher": "MATCH path = (child:Skill)-[:IS_A*1..3]->(parent:Skill) RETURN child.skill_name AS childSkill, parent.skill_name AS parentSkill, length(path) AS depth LIMIT 50",
+      "category": "hierarchy_exploration"
+    },
+    {
+      "question_ko": "각 도메인별 프로젝트 수와 참여 인원 보여줘",
+      "cypher": "MATCH (d:Domain)<-[:IN_DOMAIN]-(p:Project)<-[:WORKED_ON]-(e:Employee) RETURN d.name AS domain, count(DISTINCT p) AS projectCount, count(DISTINCT e) AS employeeCount ORDER BY projectCount DESC LIMIT 50",
+      "category": "aggregation"
+    },
+    {
+      "question_ko": "같은 스킬을 가진 사람들끼리 연결 보여줘",
+      "cypher": "MATCH (e1:Employee)-[:HAS_SKILL]->(s:Skill)<-[:HAS_SKILL]-(e2:Employee) WHERE id(e1) < id(e2) RETURN e1.name AS person1, e2.name AS person2, s.skill_name AS sharedSkill LIMIT 50",
+      "category": "relationship_exploration"
+    },
+    {
+      "question_ko": "조직 구조 (부서 계층) 보여줘",
+      "cypher": "MATCH path = (parent:OrgUnit)-[:PARENT_OF*0..3]->(child:OrgUnit) WHERE NOT (parent)<-[:PARENT_OF]-() RETURN parent.name AS rootDept, child.name AS subDept, length(path) AS level ORDER BY level LIMIT 50",
+      "category": "hierarchy_exploration"
+    },
+    {
+      "question_ko": "진행 중인 프로젝트와 참여자 목록 보여줘",
+      "cypher": "MATCH (p:Project {status: '진행중'})<-[w:WORKED_ON]-(e:Employee) RETURN p.name AS project, p.priority AS priority, collect(e.name) AS members LIMIT 50",
+      "category": "project_exploration"
+    },
+    {
+      "question_ko": "3개 이상의 스킬을 보유한 시니어 직원 보여줘",
+      "cypher": "MATCH (e:Employee)-[hs:HAS_SKILL]->(s:Skill) WHERE e.job_level = 'Senior' WITH e, count(s) AS skillCount WHERE skillCount >= 3 RETURN e.name AS name, e.job_level AS level, skillCount ORDER BY skillCount DESC LIMIT 50",
+      "category": "complex_filter"
+    },
+    {
+      "question_ko": "특정 직원과 같은 부서, 같은 역할인 사람 찾아줘",
+      "cypher": "MATCH (target:Employee {name: '홍길동'})-[:BELONGS_TO]->(o:OrgUnit)<-[:BELONGS_TO]-(colleague:Employee), (target)-[:PLAYS_ROLE]->(r:JobRole)<-[:PLAYS_ROLE]-(colleague) WHERE target <> colleague RETURN DISTINCT colleague.name AS name, o.name AS department, r.name AS role LIMIT 50",
+      "category": "relationship_exploration"
+    },
+    {
+      "question_ko": "프로젝트 경험이 가장 많은 직원 Top 10",
+      "cypher": "MATCH (e:Employee)-[:WORKED_ON]->(p:Project) RETURN e.name AS name, count(p) AS projectCount ORDER BY projectCount DESC LIMIT 10",
+      "category": "ranking"
+    },
+    {
+      "question_ko": "신뢰도 0.8 이상인 검증된 스킬만 가진 직원 보여줘",
+      "cypher": "MATCH (e:Employee)-[hs:HAS_SKILL]->(s:Skill) WHERE hs.confidence >= 0.8 AND hs.source IN ['project', 'manager', 'test'] RETURN e.name AS name, s.skill_name AS skill, hs.level AS level, hs.confidence AS confidence, hs.source AS source ORDER BY hs.confidence DESC LIMIT 50",
+      "category": "evidence_query"
+    },
+    {
+      "question_ko": "두 명의 직원이 공통으로 참여한 프로젝트 찾아줘",
+      "cypher": "MATCH (e1:Employee {name: '홍길동'})-[:WORKED_ON]->(p:Project)<-[:WORKED_ON]-(e2:Employee {name: '김영희'}) RETURN p.name AS project, p.status AS status, p.type AS type LIMIT 50",
+      "category": "relationship_exploration"
+    },
+    {
+      "question_ko": "Finance 도메인 프로젝트에서 일한 모든 직원과 그들의 스킬",
+      "cypher": "MATCH (e:Employee)-[:WORKED_ON]->(p:Project)-[:IN_DOMAIN]->(d:Domain {name: 'Finance'}) OPTIONAL MATCH (e)-[hs:HAS_SKILL]->(s:Skill) RETURN e.name AS employee, p.name AS project, collect(s.skill_name) AS skills LIMIT 50",
+      "category": "complex_join"
+    },
+    {
+      "question_ko": "가장 많은 직원이 보유한 스킬 Top 5",
+      "cypher": "MATCH (e:Employee)-[:HAS_SKILL]->(s:Skill) RETURN s.skill_name AS skill, count(e) AS employeeCount ORDER BY employeeCount DESC LIMIT 5",
+      "category": "ranking"
+    },
+    {
+      "question_ko": "전체 데이터 현황 요약 보여줘",
+      "cypher": "MATCH (e:Employee) WITH count(e) AS employees MATCH (p:Project) WITH employees, count(p) AS projects MATCH (s:Skill) WITH employees, projects, count(s) AS skills MATCH (o:OrgUnit) RETURN employees, projects, skills, count(o) AS departments",
+      "category": "summary"
+    },
+    {
+      "question_ko": "도메인별 프로젝트와 참여자 관계 그래프로 보여줘",
+      "cypher": "MATCH (d:Domain)<-[r1:IN_DOMAIN]-(p:Project)<-[r2:WORKED_ON]-(e:Employee) RETURN d, r1, p, r2, e LIMIT 100",
+      "category": "graph_visualization"
+    },
+    {
+      "question_ko": "스킬 계층 구조 그래프로 보여줘",
+      "cypher": "MATCH path = (child:Skill)-[r:IS_A*1..3]->(parent:Skill) RETURN path LIMIT 50",
+      "category": "graph_visualization"
+    },
+    {
+      "question_ko": "조직 구조 그래프로 보여줘",
+      "cypher": "MATCH path = (parent:OrgUnit)-[r:PARENT_OF*0..3]->(child:OrgUnit) RETURN path LIMIT 50",
+      "category": "graph_visualization"
+    },
+    {
+      "question_ko": "직원과 스킬 연결 그래프로 보여줘",
+      "cypher": "MATCH (e:Employee)-[r:HAS_SKILL]->(s:Skill) RETURN e, r, s LIMIT 100",
+      "category": "graph_visualization"
+    },
+    {
+      "question_ko": "프로젝트 참여자 관계 그래프로 보여줘",
+      "cypher": "MATCH (e:Employee)-[r:WORKED_ON]->(p:Project) RETURN e, r, p LIMIT 100",
+      "category": "graph_visualization"
+    },
+    {
+      "question_ko": "특정 직원 중심 관계망 보여줘",
+      "cypher": "MATCH (e:Employee {name: '홍길동'})-[r]-(connected) RETURN e, r, connected LIMIT 50",
+      "category": "graph_visualization"
+    },
+    {
+      "question_ko": "같은 프로젝트 동료 관계 그래프로 보여줘",
+      "cypher": "MATCH (e1:Employee)-[r1:WORKED_ON]->(p:Project)<-[r2:WORKED_ON]-(e2:Employee) WHERE id(e1) < id(e2) RETURN e1, r1, p, r2, e2 LIMIT 100",
+      "category": "graph_visualization"
+    }
+  ],
+  "categoryDescriptions": {
+    "skill_search": "특정 스킬 조건으로 직원 검색",
+    "role_domain_search": "역할과 도메인 기반 검색",
+    "relationship_exploration": "관계 탐색 (동료, 프로젝트 등)",
+    "availability_search": "가용성 기반 검색",
+    "semantic_skill_search": "동의어/계층 포함 스킬 검색",
+    "schema_exploration": "스키마/메타데이터 조회",
+    "list_query": "목록 조회",
+    "evidence_query": "근거/출처 조회",
+    "aggregation": "집계 및 통계 쿼리",
+    "hierarchy_exploration": "계층 구조 탐색 (스킬, 조직)",
+    "project_exploration": "프로젝트 정보 탐색",
+    "complex_filter": "복합 조건 필터링",
+    "ranking": "순위 기반 조회",
+    "complex_join": "여러 노드 타입 조인",
+    "summary": "전체 데이터 요약",
+    "graph_visualization": "그래프 시각화용 (노드/관계 직접 반환)"
+  }
+}
